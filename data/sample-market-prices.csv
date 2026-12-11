@@ -1,0 +1,21 @@
+State,District,Market,Commodity,Variety,Arrival_Date,Min_Price,Max_Price,Modal_Price,Arrivals,Unit
+Karnataka,Mysuru,Mysuru APMC,Tomato,Hybrid,08/12/2026,1600,2000,1800,320,Rs/quintal
+Karnataka,Mysuru,Mysuru APMC,Onion,Bellary Red,08/12/2026,2300,2800,2550,180,Rs/quintal
+Karnataka,Mysuru,Mysuru APMC,Banana,Grand Naine,08/12/2026,1800,2300,2050,140,Rs/quintal
+Karnataka,Mandya,Mandya APMC,Tomato,Hybrid,08/12/2026,1500,1900,1700,410,Rs/quintal
+Karnataka,Mandya,Mandya APMC,Paddy,Sona Masuri,08/12/2026,2200,2500,2350,760,Rs/quintal
+Karnataka,Mandya,Mandya APMC,Sugarcane,Co 86032,08/12/2026,320,360,340,1200,Rs/quintal
+Karnataka,Bengaluru Urban,Bengaluru APMC,Tomato,Hybrid,08/12/2026,1900,2400,2150,520,Rs/quintal
+Karnataka,Bengaluru Urban,Bengaluru APMC,Potato,Jyoti,08/12/2026,1300,1700,1500,260,Rs/quintal
+Karnataka,Bengaluru Urban,Bengaluru APMC,Onion,Bellary Red,08/12/2026,2500,3100,2800,340,Rs/quintal
+Karnataka,Bengaluru Urban,Bengaluru APMC,Chilli,Byadgi,08/12/2026,10500,13000,11800,60,Rs/quintal
+Karnataka,Tumakuru,Tumakuru APMC,Ragi,Local,07/12/2026,3500,3950,3700,150,Rs/quintal
+Karnataka,Tumakuru,Tumakuru APMC,Maize,Yellow,07/12/2026,2100,2400,2250,430,Rs/quintal
+Karnataka,Tumakuru,Tumakuru APMC,Coconut,Hybrid,07/12/2026,2900,3300,3100,90,Rs/quintal
+Karnataka,Hassan,Hassan APMC,Potato,Jyoti,07/12/2026,1200,1600,1400,210,Rs/quintal
+Karnataka,Hassan,Hassan APMC,Ragi,Local,07/12/2026,3600,4000,3800,260,Rs/quintal
+Karnataka,Hassan,Hassan APMC,Banana,Yelakki,07/12/2026,2600,3200,2900,80,Rs/quintal
+Karnataka,Kolar,Kolar APMC,Tomato,Hybrid,06/12/2026,1700,2100,1900,480,Rs/quintal
+Karnataka,Kolar,Kolar APMC,Potato,Kufri,06/12/2026,1250,1650,1450,190,Rs/quintal
+Karnataka,Kolar,Kolar APMC,Beans,Local,06/12/2026,4800,5600,5200,70,Rs/quintal
+Karnataka,Mysuru,Mysuru APMC,Grapes,Thompson,06/12/2026,5800,6800,6300,45,Rs/quintal

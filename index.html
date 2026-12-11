@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KrishiProfit AI — Sell your crop where you earn the most</title>
+<meta name="description" content="Compare nearby mandi prices, transport cost and charges to find the market that gives the highest net profit for your harvested crop." />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="demo-banner" id="demoBanner">
+  <span class="dot"></span>
+  <span data-i18n="banner.demo">DEMO DATA — prices shown are synthetic samples for demonstration, not live mandi rates.</span>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">🌾</div>
+    <div class="brand-text">
+      <h1>KrishiProfit AI</h1>
+      <p data-i18n="app.tagline">Highest net profit, not just highest price</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <select id="langSelect" class="lang-select" aria-label="Language">
+      <option value="en">English</option>
+      <option value="kn">ಕನ್ನಡ</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+    <button class="btn btn-ghost" id="profileChip" type="button">
+      <span id="profileChipText" data-i18n="nav.profile">Farmer profile</span>
+    </button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab is-active" data-view="dashboard" role="tab" type="button">
+    <span class="tab-icon">🏠</span><span data-i18n="nav.dashboard">Home</span>
+  </button>
+  <button class="tab" data-view="sell" role="tab" type="button">
+    <span class="tab-icon">🧺</span><span data-i18n="nav.sell">Sell my crop</span>
+  </button>
+  <button class="tab" data-view="prices" role="tab" type="button">
+    <span class="tab-icon">📈</span><span data-i18n="nav.prices">Mandi prices</span>
+  </button>
+  <button class="tab" data-view="data" role="tab" type="button">
+    <span class="tab-icon">🗂️</span><span data-i18n="nav.data">Data</span>
+  </button>
+</nav>
+
+<main class="page">
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="view is-active" id="view-dashboard" aria-labelledby="dashTitle">
+    <div class="hero">
+      <div>
+        <h2 id="dashTitle" data-i18n="dash.title">Namaskara 🙏</h2>
+        <p class="muted" data-i18n="dash.sub">Tell us about your harvested crop and we will show you which market pays you the most after every expense.</p>
+      </div>
+      <button class="btn btn-primary btn-lg" data-goto="sell" type="button">
+        <span data-i18n="dash.cta">Find my best market</span>
+      </button>
+    </div>
+
+    <div class="grid grid-3" id="dashStats"></div>
+
+    <div class="card" id="lastRecCard" hidden>
+      <div class="card-head">
+        <h3 data-i18n="dash.last">Your last recommendation</h3>
+        <span class="stamp" id="lastRecWhen"></span>
+      </div>
+      <div id="lastRecBody"></div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="dash.how">How this works</h3></div>
+        <ol class="steps">
+          <li><b data-i18n="dash.step1t">Enter crop</b><span data-i18n="dash.step1">Crop, variety, quantity in kg or quintals, and grade.</span></li>
+          <li><b data-i18n="dash.step2t">We add up every cost</b><span data-i18n="dash.step2">Transport by your vehicle, loading, mandi commission and cess, weighing charges, and in-transit wastage.</span></li>
+          <li><b data-i18n="dash.step3t">You get a ranked list</b><span data-i18n="dash.step3">Markets ordered by estimated net profit, with distance, data freshness and one-tap navigation.</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="dash.quick">Quick actions</h3></div>
+        <div class="stack">
+          <button class="btn btn-outline" data-goto="prices" type="button" data-i18n="dash.q1">Browse today's mandi prices</button>
+          <button class="btn btn-outline" data-goto="data" type="button" data-i18n="dash.q2">Import a price CSV / connect a live source</button>
+          <button class="btn btn-outline" data-goto="profile" type="button" data-i18n="dash.q3">Complete your farmer profile</button>
+        </div>
+        <p class="fineprint" data-i18n="dash.fine">Everything is stored on this device only. No account, no upload of personal data.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SELL FLOW ================= -->
+  <section class="view" id="view-sell">
+    <form id="cropForm" class="card" autocomplete="off">
+      <div class="card-head">
+        <h2 data-i18n="sell.title">Harvest details</h2>
+        <span class="chip" id="formStatus"></span>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span data-i18n="f.crop">Crop</span>
+          <select id="cropSelect" required></select>
+        </label>
+        <label class="field">
+          <span data-i18n="f.variety">Variety</span>
+          <select id="varietySelect"></select>
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span data-i18n="f.qty">Quantity you have</span>
+          <span class="input-group">
+            <input id="qtyInput" type="number" min="1" step="any" value="1000" required inputmode="numeric" />
+            <select id="qtyUnit">
+              <option value="kg" data-i18n="f.kg">kg</option>
+              <option value="qtl" data-i18n="f.qtl">quintal</option>
+              <option value="ton" data-i18n="f.ton">tonne</option>
+            </select>
+          </span>
+        </label>
+        <label class="field">
+          <span data-i18n="f.grade">Quality / grade</span>
+          <select id="gradeSelect">
+            <option value="A" data-i18n="f.gradeA">A — best quality</option>
+            <option value="B" data-i18n="f.gradeB">B — average</option>
+            <option value="C" data-i18n="f.gradeC">C — mixed / lower</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span data-i18n="f.district">Your district (farm location)</span>
+          <select id="districtSelect"></select>
+        </label>
+        <label class="field">
+          <span data-i18n="f.date">Date you plan to sell</span>
+          <input id="dateInput" type="date" />
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span data-i18n="f.vehicle">Transport vehicle</span>
+          <select id="vehicleSelect"></select>
+        </label>
+        <label class="field">
+          <span data-i18n="f.transport">Transport cost, if you already know it (₹)</span>
+          <input id="transportInput" type="number" min="0" step="50" placeholder="Leave empty to estimate" inputmode="numeric" />
+        </label>
+      </div>
+
+      <div class="loc-box">
+        <div class="loc-head">
+          <span class="loc-label" data-i18n="f.location">Farm GPS location (optional — improves distance accuracy)</span>
+          <button class="btn btn-sm btn-outline" id="gpsBtn" type="button" data-i18n="f.gps">📍 Use my location</button>
+        </div>
+        <div class="field-row field-row-tight">
+          <label class="field"><span data-i18n="f.lat">Latitude</span><input id="latInput" type="number" step="0.0001" inputmode="decimal" placeholder="e.g. 12.97" /></label>
+          <label class="field"><span data-i18n="f.lng">Longitude</span><input id="lngInput" type="number" step="0.0001" inputmode="decimal" placeholder="e.g. 77.59" /></label>
+        </div>
+        <p class="fineprint" id="gpsNote" data-i18n="f.gpsNote">If GPS is not available, your district centre is used. Distances are road estimates.</p>
+      </div>
+
+      <details class="advanced">
+        <summary data-i18n="f.advanced">Advanced: market charges &amp; assumptions</summary>
+        <div class="field-row">
+          <label class="field"><span data-i18n="f.commission">Commission (%)</span><input id="optCommission" type="number" min="0" max="10" step="0.1" /></label>
+          <label class="field"><span data-i18n="f.cess">Cess / other levy (%)</span><input id="optCess" type="number" min="0" max="10" step="0.1" /></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span data-i18n="f.loading">Loading (₹/quintal)</span><input id="optLoading" type="number" min="0" step="1" /></label>
+          <label class="field"><span data-i18n="f.unloading">Unloading (₹/quintal)</span><input id="optUnloading" type="number" min="0" step="1" /></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span data-i18n="f.wastage">Wastage in transit (%)</span><input id="optWastage" type="number" min="0" max="10" step="0.1" /></label>
+          <label class="field"><span data-i18n="f.misc">Weighing / other (₹/quintal)</span><input id="optMisc" type="number" min="0" step="1" /></label>
+        </div>
+        <label class="field checkbox">
+          <input id="optReturn" type="checkbox" checked />
+          <span data-i18n="f.return">Vehicle is charged for the return trip too</span>
+        </label>
+      </details>
+
+      <div class="form-actions">
+        <button class="btn btn-primary btn-lg" type="submit" data-i18n="f.submit">Calculate my best market</button>
+        <button class="btn btn-ghost" type="button" id="saveDefaultsBtn" data-i18n="f.save">Save these settings</button>
+      </div>
+    </form>
+
+    <div id="results" class="results" hidden>
+      <div class="card best-card" id="bestCard"></div>
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="r.ranked">All markets ranked by net profit</h3>
+          <span class="chip" id="rankCount"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="rankTable">
+            <thead>
+              <tr>
+                <th data-i18n="r.market">Market</th>
+                <th class="num" data-i18n="r.distance">Distance</th>
+                <th class="num" data-i18n="r.modal">Modal ₹/qtl</th>
+                <th class="num" data-i18n="r.expected">Expected ₹/qtl</th>
+                <th class="num" data-i18n="r.gross">Gross ₹</th>
+                <th class="num" data-i18n="r.costs">Costs ₹</th>
+                <th class="num" data-i18n="r.net">Net profit ₹</th>
+                <th data-i18n="r.action">Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card" id="breakdownCard"></div>
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="r.map">Map of your options</h3></div>
+          <div class="map-box" id="mapBox"></div>
+          <p class="fineprint" data-i18n="r.mapNote">Tap a market bubble to see its breakdown. Bubble size = net profit.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRICES ================= -->
+  <section class="view" id="view-prices">
+    <div class="card">
+      <div class="card-head">
+        <h2 data-i18n="p.title">Mandi price board</h2>
+        <span class="chip" id="priceMeta"></span>
+      </div>
+      <div class="field-row field-row-tight">
+        <label class="field"><span data-i18n="f.crop">Crop</span><select id="priceCropFilter"></select></label>
+        <label class="field"><span data-i18n="p.sourceFilter">Source</span>
+          <select id="priceSourceFilter">
+            <option value="all" data-i18n="p.all">All sources</option>
+            <option value="imported" data-i18n="p.importedOnly">Imported / live only</option>
+            <option value="demo" data-i18n="p.demoOnly">Demo only</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="priceTable">
+          <thead>
+            <tr>
+              <th data-i18n="r.market">Market</th>
+              <th data-i18n="p.district">District</th>
+              <th data-i18n="p.variety">Variety</th>
+              <th class="num" data-i18n="p.min">Min ₹</th>
+              <th class="num" data-i18n="p.max">Max ₹</th>
+              <th class="num" data-i18n="r.modal">Modal ₹/qtl</th>
+              <th class="num" data-i18n="p.arrivals">Arrivals (qtl)</th>
+              <th data-i18n="p.date">Observed</th>
+              <th data-i18n="p.source">Source</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="fineprint" data-i18n="p.fine">Prices are per quintal (100 kg), the standard Indian mandi unit. Rows marked DEMO are synthetic samples, not real rates.</p>
+    </div>
+  </section>
+
+  <!-- ================= DATA ================= -->
+  <section class="view" id="view-data">
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="d.title">Where the prices come from</h2></div>
+      <p class="muted" data-i18n="d.sub">This build ships with clearly-labelled demo data. Real data enters the platform through the import panel or a live connector below.</p>
+      <div class="source-grid" id="sourceGrid"></div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="d.import">Import price file (CSV / Excel export)</h3></div>
+        <p class="muted small" data-i18n="d.importSub">Export your mandi file as CSV, then drop it here. Column names like Market, Commodity, Variety, Modal_Price, Arrival_Date are detected automatically.</p>
+        <label class="dropzone" id="dropzone">
+          <input id="csvFile" type="file" accept=".csv,text/csv,text/plain" hidden />
+          <span class="drop-icon">⬆️</span>
+          <span data-i18n="d.choose">Choose a CSV file or drop it here</span>
+        </label>
+        <div id="importReport" class="import-report"></div>
+        <div class="stack">
+          <a class="btn btn-outline btn-sm" href="data/sample-market-prices.csv" download data-i18n="d.template">Download sample CSV template</a>
+          <button class="btn btn-ghost btn-sm" id="clearImportsBtn" type="button" data-i18n="d.clear">Remove imported rows</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 data-i18n="d.live">Live connector (data.gov.in / AGMARKNET)</h3></div>
+        <p class="muted small">
+          <span data-i18n="d.liveSub">Paste your own data.gov.in API key to pull the current daily mandi price resource. Browsers usually block this call with CORS — if that happens you will see the exact reason below, and the CSV import path stays available.</span>
+        </p>
+        <label class="field"><span data-i18n="d.apiKey">data.gov.in API key</span><input id="apiKeyInput" type="password" placeholder="579b464db66ec23bdd000001..." autocomplete="off" /></label>
+        <div class="stack">
+          <button class="btn btn-outline btn-sm" id="liveFetchBtn" type="button" data-i18n="d.fetch">Fetch latest prices</button>
+          <a class="btn btn-ghost btn-sm" href="https://www.data.gov.in/catalog/current-daily-price-various-commodities-various-markets-mandi" target="_blank" rel="noopener" data-i18n="d.dataset">Open the dataset page</a>
+        </div>
+        <pre class="log" id="liveLog" hidden></pre>
+        <p class="fineprint" data-i18n="d.liveNote">A production deployment should call this API from a server (never from the browser) and cache the response daily.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3 data-i18n="d.legend">Data confidence legend</h3></div>
+      <ul class="legend">
+        <li><span class="badge b-high" data-i18n="d.high">High</span> <span data-i18n="d.highText">Live government API / official market feed.</span></li>
+        <li><span class="badge b-med" data-i18n="d.med">Medium</span> <span data-i18n="d.medText">Admin CSV upload of an official price sheet.</span></li>
+        <li><span class="badge b-low" data-i18n="d.low">Low</span> <span data-i18n="d.lowText">Synthetic demo sample or stale observation (&gt; 3 days old).</span></li>
+      </ul>
+      <div id="coverageBox"></div>
+    </div>
+  </section>
+
+  <!-- ================= PROFILE ================= -->
+  <section class="view" id="view-profile">
+    <form class="card" id="profileForm" autocomplete="off">
+      <div class="card-head"><h2 data-i18n="pr.title">Farmer registration</h2></div>
+      <p class="muted small" data-i18n="pr.sub">Saved on this device only. Used to pre-fill your crop form and to centre your market search.</p>
+      <div class="field-row">
+        <label class="field"><span data-i18n="pr.name">Full name</span><input id="pfName" type="text" /></label>
+        <label class="field"><span data-i18n="pr.mobile">Mobile number</span><input id="pfMobile" type="tel" inputmode="numeric" maxlength="10" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span data-i18n="pr.village">Village</span><input id="pfVillage" type="text" /></label>
+        <label class="field"><span data-i18n="pr.taluk">Taluk</span><input id="pfTaluk" type="text" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span data-i18n="pr.district">District</span><select id="pfDistrict"></select></label>
+        <label class="field"><span data-i18n="pr.state">State</span><input id="pfState" type="text" value="Karnataka" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span data-i18n="pr.lang">Preferred language</span>
+          <select id="pfLang"><option value="en">English</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option></select>
+        </label>
+        <label class="field"><span data-i18n="f.lat">Latitude</span><input id="pfLat" type="number" step="0.0001" inputmode="decimal" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span data-i18n="f.lng">Longitude</span><input id="pfLng" type="number" step="0.0001" inputmode="decimal" /></label>
+        <label class="field"><span data-i18n="pr.farmSize">Land size (acres)</span><input id="pfAcres" type="number" min="0" step="0.1" inputmode="decimal" /></label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" data-i18n="pr.save">Save profile</button>
+        <button class="btn btn-ghost" type="button" id="clearProfileBtn" data-i18n="pr.clear">Delete my data</button>
+      </div>
+      <div id="profileMsg" class="import-report"></div>
+    </form>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p data-i18n="foot.disclaimer">Estimates only. Net profit depends on actual auction price, moisture, grading at the gate and local charges. Always confirm rates with the market before transporting.</p>
+  <p class="fineprint">KrishiProfit AI · demo build · all processing happens in your browser.</p>
+</footer>
+
+<script src="js/i18n.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/crops.js"></script>
+<script src="js/markets.js"></script>
+<script src="js/profit.js"></script>
+<script src="js/store.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/live.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
