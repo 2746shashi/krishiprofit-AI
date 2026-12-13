@@ -65,11 +65,19 @@
     var qtyQtl = qtyKg / 100;
     var gFactor = global.Catalog.gradeFactor(input.grade) * global.Catalog.varietyFactor(input.cropId, input.variety);
 
-    /* Distance: real road estimate from the farm. */
+    /* Distance: real road route from the server when available,
+       else haversine x road factor. */
     var farm = input.farm;
     var straight = global.Geo.haversineKm(farm, market);
     var distanceKm = straight == null ? 0 : Math.round(straight * A.roadFactor * 10) / 10;
     var travelMin = global.Geo.travelMinutes(distanceKm, A.speedKmh);
+    var roadSource = null;
+    var rd = input.roadDistances && input.roadDistances[market.id];
+    if (rd && isFinite(rd.roadKm)) {
+      distanceKm = Math.round(rd.roadKm * 10) / 10;
+      if (isFinite(rd.travelMin)) travelMin = rd.travelMin;
+      roadSource = rd.source || 'road route';
+    }
 
     var trips = Math.max(1, Math.ceil(qtyQtl / vehicle.capacityQtl));
     var billableKm = A.returnTrip ? distanceKm * 2 : distanceKm;
@@ -134,6 +142,7 @@
       netPerQtl: netPerQtl,
       breakEvenPrice: breakEven != null ? Math.round(breakEven) : null,
       staleDays: staleDays,
+      roadSource: roadSource,
       confidence: fc.last ? fc.last.confidence : 'low',
       dataQuality: dataQuality(fc.last ? fc.last.confidence : 'low', staleDays),
       assumptions: A
@@ -159,6 +168,7 @@
         farm: input.farm,
         vehicleId: input.vehicleId,
         transportOverride: input.transportOverride,
+        roadDistances: input.roadDistances,
         sellingDate: input.sellingDate,
         assumptions: input.assumptions
       });

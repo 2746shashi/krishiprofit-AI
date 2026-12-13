@@ -27,8 +27,35 @@
     { id: 'arecanut', name: 'Arecanut',  nameKn: 'ಅಡಿಕೆ',     nameHi: 'सुपारी', category: 'Plantation', demoBase: 32000, varieties: [['Rashi', 1.1], ['Local', 0.95]] },
     { id: 'cotton',   name: 'Cotton',    nameKn: 'ಹತ್ತಿ',      nameHi: 'कपास',   category: 'Fibre',      demoBase: 7100,  varieties: [['BT', 1.0], ['Desi', 0.94]] },
     { id: 'sugarcane', name: 'Sugarcane', nameKn: 'ಕಬ್ಬು',     nameHi: 'गन्ना',  category: 'Commercial', demoBase: 340,   varieties: [['Co 86032', 1.05], ['Local', 0.95]] },
-    { id: 'ginger',   name: 'Ginger',    nameKn: 'ಶುಂಠಿ',     nameHi: 'अदरक',   category: 'Spices',     demoBase: 5400,  varieties: [['Rio de Janeiro', 1.05], ['Local', 0.93]] }
+    { id: 'ginger',   name: 'Ginger',    nameKn: 'ಶುಂಠಿ',     nameHi: 'अदरक',   category: 'Spices',     demoBase: 5400,  varieties: [['Rio de Janeiro', 1.05], ['Local', 0.93]] },
+    { id: 'beans',name: 'Beans',nameKn: 'ಬೀನ್ಸ್',nameHi: 'सेम',category: 'Vegetables',demoBase: 4000,varieties: [['Beans (Whole)', 1.00]]},
+    { id: 'beetroot',name: 'Beetroot',nameKn: 'ಬೀಟ್ರೂಟ್',nameHi: 'चुकंदर',category: 'Vegetables',demoBase: 1950,varieties: [['Beetroot', 1.00]]},
+    { id:'beans',name:'Beans',nameKn:'ಬೀನ್ಸ್',nameHi:'सेम',category:'Vegetables',demoBase:4000,varieties:[['Beans (Whole)',1.00]]},
+    {id:'beetroot',name:'Beetroot',nameKn:'ಬೀಟ್ರೂಟ್',nameHi:'चुकंदर',category:'Vegetables',demoBase:1950,varieties:[['Beetroot',1.00]]},
+    {id:'bitter-gourd',name:'Bitter Gourd',nameKn:'ಹಾಗಲಕಾಯಿ',nameHi:'करेला',category:'Vegetables',demoBase:3300,varieties:[['Bitter Gourd',1.00]]},
+    {id:'bottle-gourd',name:'Bottle Gourd',nameKn:'ಸೋರೆಕಾಯಿ',nameHi:'लौकी',category:'Vegetables',demoBase:1100,varieties:[['Bottle Gourd',1.00]]},
+    {id:'brinjal',name:'Brinjal',nameKn:'ಬದನೆಕಾಯಿ',nameHi:'बैंगन',category:'Vegetables',demoBase:1600,varieties:[['Round',0.75],['Brinjal',1.25]]},
+    {id:'bunch-beans',name:'Bunch Beans',nameKn:'ಬಂಚ್ ಬೀನ್ಸ್',nameHi:'बंच बीन्स',category:'Vegetables',demoBase:2500,varieties:[['Bunch Beans',1.00]]},
+    {id:'cabbage',name:'Cabbage',nameKn:'ಎಲೆಕೋಸು',nameHi:'पत्ता गोभी',category:'Vegetables',demoBase:1200,varieties:[['Cabbage',1.00]]},
+    {id:'capsicum',name:'Capsicum',nameKn:'ದೊಣ್ಣೆ ಮೆಣಸಿನಕಾಯಿ',nameHi:'शिमला मिर्च',category:'Vegetables',demoBase:5000,varieties:[['Capsicum',1.00]]},
+    {id:'carrot',name:'Carrot',nameKn:'ಕ್ಯಾರೆಟ್',nameHi:'गाजर',category:'Vegetables',demoBase:5000,varieties:[['Carrot',1.00]]},
+    {id:'cauliflower',name:'Cauliflower',nameKn:'ಹೂಕೋಸು',nameHi:'फूलगोभी',category:'Vegetables',demoBase:2400,varieties:[['Cauliflower',1.00]]},
+    {id:'chilly-capsicum',name:'Chilly Capsicum',nameKn:'ಮೆಣಸಿನಕಾಯಿ ಕ್ಯಾಪ್ಸಿಕಂ',nameHi:'मिर्च कैप्सिकम',category:'Vegetables',demoBase:6000,varieties:[['Chilly Capsicum',1.00]]},
+    {id:'cucumbar',name:'Cucumbar',nameKn:'ಸೌತೆಕಾಯಿ',nameHi:'खीरा',category:'Vegetables',demoBase:2200,varieties:[['Cucumbar',1.00]]},
+    {id:'drum-stick',name:'Drum Stick',nameKn:'ನುಗ್ಗೆಕಾಯಿ',nameHi:'सहजन',category:'Vegetables',demoBase:2150,varieties:[['Drumstick',1.00]]},
+    {id:'green-chilly',name:'Green Chilly',nameKn:'ಹಸಿರು ಮೆಣಸಿನಕಾಯಿ',nameHi:'हरी मिर्च',category:'Vegetables',demoBase:5000,varieties:[['Green Chilly',1.00]]},
+    {id:'green-ginger',name:'Green Ginger',nameKn:'ಹಸಿಶುಂಠಿ',nameHi:'हरा अदरक',category:'Vegetables',demoBase:4500,varieties:[['Green Ginger',1.00]]},
+    {id:'knool-khol',name:'Knool Khol',nameKn:'ನೂಲ್ ಕೋಲ್',nameHi:'गांठ गोभी',category:'Vegetables',demoBase:2000,varieties:[['Knool Khol',1.00]]},
+    {id:'ladies-finger',name:'Ladies Finger',nameKn:'ಬೆಂಡೆಕಾಯಿ',nameHi:'भिंडी',category:'Vegetables',demoBase:3600,varieties:[['Ladies Finger',1.00]]},
+    {id:'peas-wet',name:'Peas Wet',nameKn:'ಹಸಿ ಬಟಾಣಿ',nameHi:'हरी मटर',category:'Vegetables',demoBase:5000,varieties:[['Peas Wet',1.00]]},
+    {id:'raddish',name:'Raddish',nameKn:'ಮೂಲಂಗಿ',nameHi:'मूली',category:'Vegetables',demoBase:2000,varieties:[['Raddish',1.00]]},
+    {id:'ridgeguard',name:'Ridgeguard',nameKn:'ಹೀರೆಕಾಯಿ',nameHi:'तुरई',category:'Vegetables',demoBase:3600,varieties:[['Ridgeguard',1.00]]},
+    {id:'seemebadanekai',name:'Seemebadanekai',nameKn:'ಸೀಮೆ ಬದನೆಕಾಯಿ',nameHi:'चायोटे',category:'Vegetables',demoBase:2000,varieties:[['Seemebadanekai',1.00]]},
+    {id:'snakeguard',name:'Snakeguard',nameKn:'ಪಡುವಲಕಾಯಿ',nameHi:'चिचिंडा',category:'Vegetables',demoBase:2000,varieties:[['Snakeguard',1.00]]},
+    {id:'thogarikai',name:'Thogarikai',nameKn:'ತೊಗರಿಕಾಯಿ',nameHi:'अरहर की फली',category:'Vegetables',demoBase:4400,varieties:[['Thogarikai',1.00]]},
   ];
+  
+  
 
   /* Grade multipliers applied to the modal price. */
   var GRADES = [

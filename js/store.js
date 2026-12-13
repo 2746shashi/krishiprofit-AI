@@ -26,7 +26,9 @@
     lastRec: 'kp.lastRec',
     imports: 'kp.imports',
     lang: 'kp.lang',
-    apiKey: 'kp.apiKey'
+    apiKey: 'kp.apiKey',
+    token: 'kp.token',
+    user: 'kp.user'
   };
 
   function read(key, fallback) {
@@ -82,6 +84,11 @@
     saveLang: function (l) { return write(KEY.lang, l); },
     getApiKey: function () { return read(KEY.apiKey, null); },
     saveApiKey: function (k) { return write(KEY.apiKey, k); },
+    getToken: function () { return read(KEY.token, null); },
+    saveToken: function (t) { return write(KEY.token, t); },
+    getUser: function () { return read(KEY.user, null); },
+    saveUser: function (u) { return write(KEY.user, u); },
+    clearSession: function () { remove(KEY.token); remove(KEY.user); },
     clearAll: function () {
       for (var k in KEY) if (Object.prototype.hasOwnProperty.call(KEY, k)) remove(KEY[k]);
       memory = {};

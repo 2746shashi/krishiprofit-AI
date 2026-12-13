@@ -1,0 +1,174 @@
+KrishiProfit AI — PPT and documents text
+=========================================
+Use this file to make slides in PowerPoint, Impress, or Canva.
+One slide = one heading + its bullet points.
+The line "Speaker note:" is for you. Do not put it on the screen.
+============================================================
+
+SLIDE 1 — Title slide
+Title: KrishiProfit AI
+Subtitle: Sell your crop where you earn the most.
+Line: Highest net profit, not just highest price.
+Speaker note: Namaskara. This project helps a farmer choose the best market to sell his crop.
+
+SLIDE 2 — The problem
+Title: Farmers lose money by guessing the market
+- A farmer often sells in the nearest market.
+- The nearest market does not always pay the most.
+- High price is not high profit. Transport and charges are also money.
+- A far market may pay more price but take more transport cost.
+- The farmer cannot check all markets by hand.
+Speaker note: Today the farmer asks neighbours or traders. He has no full comparison.
+
+SLIDE 3 — The idea
+Title: One clear answer for the farmer
+- Enter crop, quantity, quality, and place.
+- The app checks prices of nearby markets.
+- The app removes all costs from the price.
+- The app shows markets in profit order.
+- The farmer sells in the top market.
+Speaker note: Net profit means money left after all costs. Gross means money before costs.
+
+SLIDE 4 — How the farmer uses it
+Title: Farmer use — three simple steps
+- Step 1: Enter crop, quantity, grade, and selling date.
+- Step 2: The app adds vehicle cost, loading, commission, cess, and wastage.
+- Step 3: The app shows a ranked list with distance and a map.
+- One tap gives road direction in Google Maps.
+Speaker note: Grade means quality: A is best, B is middle, C is low. Cess is a small tax.
+
+SLIDE 5 — The calculation
+Title: How profit is calculated — simple example
+- Quantity: 10 quintals of tomato. One quintal = 100 kg.
+- Market A: price Rs 2,100 per quintal. Gross = Rs 21,000.
+- Costs in Market A: Rs 1,053. Net = Rs 19,947.
+- Market B: price Rs 2,250 per quintal. Gross = Rs 22,500.
+- Costs in Market B: Rs 2,900. Net = Rs 19,600.
+- Result: Market A pays less price but gives more profit.
+Speaker note: This is why the app ranks by net profit, not by board price.
+
+SLIDE 6 — Money formula
+Title: The money formula used in the app
+- Gross money = quantity × expected price.
+- Expected price = market price × grade factor × variety factor.
+- Costs = transport + loading + commission + cess + wastage + other.
+- Net profit = gross money − costs.
+- Transport depends on road distance and vehicle capacity.
+Speaker note: Grade A factor is 1.00, B is 0.92, C is 0.82. Commission default is 1.5 percent.
+
+SLIDE 7 — Price data
+Title: Where the prices come from
+- Real prices come from data.gov.in, the government mandi feed.
+- The server pulls Karnataka prices every day.
+- The farmer can also import a price file (CSV) from the market office.
+- Demo prices are clearly marked DEMO. The app never hides them.
+- Old prices (more than 3 days) are flagged as low trust.
+Speaker note: CSV means a simple table file. Modal price means the common selling price that day.
+
+SLIDE 8 — Extra features
+Title: More help for the farmer
+- Mandi price board for all markets and crops.
+- Price forecast: the server predicts coming prices.
+- Road distance and drive time from a real road map service.
+- Farmer and dealer accounts. Dealer bids and dispute support.
+- Works in English, Kannada, and Hindi.
+Speaker note: Forecast is an estimate from past prices. It is not a promise.
+
+SLIDE 9 — Front-end technology
+Title: Technology — what the farmer sees
+- HTML: the page structure. Screens, forms, tables.
+- CSS: colours, big buttons, mobile design. Easy to tap on a phone.
+- JavaScript: all work in the browser. Lists, map, and calculation.
+- No app download. Farmer opens one web link on any phone.
+Speaker note: Front-end means the part the user sees and touches.
+
+SLIDE 10 — Back-end technology
+Title: Technology — the server side
+- Node.js server: one program serves the website and data.
+- Node built-in SQLite database: one file, no separate database server.
+- Python is not used. Node runs JavaScript on the server also.
+- One language (JavaScript) does both sides. Less confusion, less cost.
+Speaker note: Back-end means the part that works behind the screen.
+
+SLIDE 11 — Why this technology only
+Title: Why we chose this technology
+- Runs on any cheap phone. No install, no big download.
+- Works offline in the browser. The server is optional.
+- Zero install for start: run one command, open the page.
+- Works in Kannada, Hindi, and English.
+- Government data is free. No paid data cost for the farmer.
+- Simple to run in a village office, FPO, or CSC centre.
+Speaker note: FPO means Farmer Producer Organisation. CSC means Common Service Centre.
+
+SLIDE 12 — Why farmers will use this site only
+Title: Why farmers will choose this site
+- Other sites show only price. This site shows profit after all costs.
+- One answer in the farmer language: English, Kannada, or Hindi.
+- No need to visit three markets to ask prices.
+- The cost break-up is open. The farmer can trust the number.
+- Works on a low-cost phone and in low network.
+- Dealer bids and dispute support give more safety.
+Speaker note: Trust and clarity are the main reasons. The farmer sees every rupee.
+
+SLIDE 13 — Limits and honesty
+Title: Limits — what the app does not claim
+- Forecast is an estimate. Real auction price can change.
+- SMS needs a paid provider key. Till then SMS stays in a queue only.
+- Live prices cover only crops in the catalogue (20 crops).
+- The app recommends. It does not buy or sell the crop.
+Speaker note: Honest limits build trust with farmers and officers.
+
+SLIDE 14 — Future work
+Title: Future work
+- More crops and more districts of Karnataka.
+- Better forecast with a trained machine-learning model.
+- Own road-map server for full control.
+- SMS and voice call service with provider keys.
+- eNAM connection when public access opens.
+Speaker note: eNAM is the national online mandi platform of India.
+
+SLIDE 15 — How to run and closing
+Title: Run the project and closing
+- Set the API key in .env file. Never share this file.
+- Command: node server/server.js
+- Open: http://localhost:8080
+- No npm install. Node 22 or later is enough.
+- Thank you. Questions are welcome.
+Speaker note: API key means the secret password for the government data service.
+
+============================================================
+SHORT VERSION — if you have only 5 minutes
+============================================================
+1. Problem: farmer sells near, loses money, no full comparison.
+2. Idea: app shows markets by net profit after all costs.
+3. Example: Market A price Rs 2,100, net Rs 19,947. Market B price Rs 2,250, net Rs 19,600.
+4. Data: real Karnataka mandi prices from data.gov.in + CSV import. Demo is marked.
+5. Tech: HTML, CSS, JavaScript in browser. Node.js + SQLite on server. One language.
+6. Why farmers: profit not price, Kannada/Hindi, low-cost phone, open cost break-up, no install.
+7. Limits: forecast is estimate, SMS queue only till provider key, 20 crops now.
+
+============================================================
+ANSWERS FOR QUESTIONS (viva)
+============================================================
+Q: Why net profit, not highest price?
+A: Because transport, loading, commission, cess, and wastage cut the money.
+   A high-price far market can give less profit than a near market.
+
+Q: Why JavaScript only? Why not Python?
+A: The browser runs only HTML, CSS, and JavaScript. Node.js also runs
+   JavaScript. So one language works on both sides. No second language to learn.
+
+Q: Why no database server like MySQL?
+A: Node 22 has SQLite built in. One file stores all data. No install,
+   no separate server, low cost for a small project.
+
+Q: Why not an Android app?
+A: A website opens on any phone with no download and no update.
+   A farmer needs only a browser and a link.
+
+Q: Is the forecast a promise?
+A: No. It is a statistical estimate from past prices, with low and high range.
+
+Q: Are DEMO prices real?
+A: No. Demo prices are samples for training. The app marks them DEMO
+   everywhere. Real prices come from data.gov.in or a CSV import.

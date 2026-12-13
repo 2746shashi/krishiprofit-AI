@@ -47,6 +47,15 @@
   <button class="tab" data-view="data" role="tab" type="button">
     <span class="tab-icon">🗂️</span><span data-i18n="nav.data">Data</span>
   </button>
+  <button class="tab" data-view="account" role="tab" type="button">
+    <span class="tab-icon">👤</span><span data-i18n="nav.account">Account</span>
+  </button>
+  <button class="tab" data-view="predict" role="tab" type="button">
+    <span class="tab-icon">🔮</span><span data-i18n="nav.predict">Price forecast</span>
+  </button>
+  <button class="tab" data-view="dealer" role="tab" type="button">
+    <span class="tab-icon">🤝</span><span data-i18n="nav.dealer">Dealer bids</span>
+  </button>
 </nav>
 
 <main class="page">
@@ -320,6 +329,107 @@
     </div>
   </section>
 
+  <!-- ================= ACCOUNT ================= -->
+  <section class="view" id="view-account">
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="acct.title">My account</h2><span class="chip" id="srvChip">—</span></div>
+      <p class="muted small" data-i18n="acct.sub">Log in with your mobile number. Farmers can sync their profile. Dealers can post bids. Admins manage prices, SMS and disputes.</p>
+      <div id="acctStatus" class="import-report"></div>
+      <div class="grid grid-2">
+        <div>
+          <h3 data-i18n="acct.login">Log in</h3>
+          <div class="field-row field-row-tight">
+            <label class="field"><span data-i18n="pr.mobile">Mobile number</span><input id="acctMobile" type="tel" inputmode="numeric" maxlength="10" /></label>
+            <label class="field"><span data-i18n="acct.password">Password</span><input id="acctPassword" type="password" autocomplete="current-password" /></label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" id="acctLoginBtn" type="button" data-i18n="acct.login">Log in</button>
+            <button class="btn btn-ghost" id="acctLogoutBtn" type="button" data-i18n="acct.logout">Log out</button>
+          </div>
+        </div>
+        <div>
+          <h3 data-i18n="acct.register">Register new account</h3>
+          <div class="field-row field-row-tight">
+            <label class="field"><span data-i18n="pr.name">Full name</span><input id="acctName" type="text" /></label>
+            <label class="field"><span data-i18n="acct.role">I am a</span>
+              <select id="acctRole"><option value="farmer" data-i18n="acct.farmer">Farmer</option><option value="dealer" data-i18n="acct.dealerRole">Dealer / trader</option></select>
+            </label>
+          </div>
+          <div class="form-actions"><button class="btn btn-outline" id="acctRegisterBtn" type="button" data-i18n="acct.register">Register new account</button></div>
+          <p class="fineprint" id="acctMsg"></p>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="adminBox" hidden>
+      <div class="card-head"><h3 data-i18n="acct.adminBox">Admin console</h3></div>
+      <pre class="log" id="adminOverview">—</pre>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-sm" id="btnFetchPrices" type="button" data-i18n="srv.fetchLive">Fetch real prices now (server)</button>
+        <button class="btn btn-outline btn-sm" id="btnFlushSms" type="button" data-i18n="srv.flushSms">Send queued SMS</button>
+      </div>
+      <div class="field-row field-row-tight" style="margin-top:12px">
+        <label class="field"><span data-i18n="pr.mobile">Mobile number</span><input id="smsMobile" type="tel" inputmode="numeric" maxlength="10" /></label>
+        <label class="field"><span data-i18n="srv.smsBody">SMS text</span><input id="smsBody" type="text" /></label>
+      </div>
+      <button class="btn btn-outline btn-sm" id="btnQueueSms" type="button" data-i18n="srv.queueSms">Queue a test SMS</button>
+      <p class="fineprint" id="adminMsg"></p>
+    </div>
+  </section>
+
+  <!-- ================= PREDICT ================= -->
+  <section class="view" id="view-predict">
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="pred.title">Price forecast</h2></div>
+      <p class="muted small" data-i18n="pred.sub">The server predicts the coming mandi price from past prices, day-of-week patterns and arrival volumes. This is an estimate, not a promise.</p>
+      <div class="field-row">
+        <label class="field"><span data-i18n="f.crop">Crop</span><select id="predCrop"></select></label>
+        <label class="field"><span data-i18n="r.market">Market</span><select id="predMarket"></select></label>
+        <label class="field"><span data-i18n="pred.days">Forecast days ahead</span><input id="predDays" type="number" min="1" max="30" value="7" inputmode="numeric" /></label>
+      </div>
+      <button class="btn btn-primary" id="predBtn" type="button" data-i18n="pred.run">Show forecast</button>
+      <div id="predOut" style="margin-top:14px"><p class="muted" data-i18n="pred.none">Run a forecast to see predicted prices here.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= DEALER ================= -->
+  <section class="view" id="view-dealer">
+    <div class="card">
+      <div class="card-head"><h2 data-i18n="deal.title">Dealer bids</h2></div>
+      <p class="muted small" data-i18n="deal.sub">Open dealer tenders for crops near you. If a bid looks wrong, raise a dispute — the admin team will review it.</p>
+      <h3 data-i18n="deal.open">Open tenders</h3>
+      <div class="table-wrap"><table class="data-table" id="dealerTable"><thead><tr>
+        <th data-i18n="f.crop">Crop</th><th data-i18n="r.market">Market</th><th class="num" data-i18n="deal.price">Offer ₹/quintal</th><th class="num" data-i18n="deal.qty">Quantity (quintals)</th><th data-i18n="deal.note">Note (optional)</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div id="dealerList"><p class="muted" data-i18n="deal.none">No open tenders right now.</p></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 data-i18n="deal.new">Post a tender (dealers)</h3>
+        <div class="field-row field-row-tight">
+          <label class="field"><span data-i18n="f.crop">Crop</span><select id="dealCrop"></select></label>
+          <label class="field"><span data-i18n="r.market">Market</span><select id="dealMarket"></select></label>
+        </div>
+        <div class="field-row field-row-tight">
+          <label class="field"><span data-i18n="deal.price">Offer ₹/quintal</span><input id="dealPrice" type="number" min="0" step="1" inputmode="numeric" /></label>
+          <label class="field"><span data-i18n="deal.qty">Quantity (quintals)</span><input id="dealQty" type="number" min="1" step="1" inputmode="numeric" /></label>
+        </div>
+        <label class="field"><span data-i18n="deal.note">Note (optional)</span><input id="dealNote" type="text" /></label>
+        <div class="form-actions" style="margin-top:12px"><button class="btn btn-primary btn-sm" id="btnDealCreate" type="button" data-i18n="deal.create">Post tender</button></div>
+        <p class="fineprint" id="dealMsg"></p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="deal.dispute">Raise a dispute</h3>
+        <div class="field-row field-row-tight">
+          <label class="field"><span data-i18n="pr.mobile">Mobile number</span><input id="dispMobile" type="tel" inputmode="numeric" maxlength="10" /></label>
+          <label class="field"><span data-i18n="deal.amount">Amount in dispute (₹)</span><input id="dispAmount" type="number" min="0" step="1" inputmode="numeric" /></label>
+        </div>
+        <label class="field"><span data-i18n="deal.details">What went wrong?</span><input id="dispDetails" type="text" /></label>
+        <div class="form-actions" style="margin-top:12px"><button class="btn btn-outline btn-sm" id="btnDispute" type="button" data-i18n="deal.send">Send dispute</button></div>
+        <p class="fineprint" id="disputeMsg"></p>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= PROFILE ================= -->
   <section class="view" id="view-profile">
     <form class="card" id="profileForm" autocomplete="off">
@@ -370,6 +480,7 @@
 <script src="js/store.js"></script>
 <script src="js/csv.js"></script>
 <script src="js/live.js"></script>
+<script src="js/server.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -4,20 +4,80 @@
 
 A farmer enters what they harvested and how they will move it. The app prices every nearby regulated market, subtracts transport, loading, mandi commission/cess, weighing charges and in-transit wastage, then ranks markets by **estimated net profit**.
 
-This build is a **dependency-free, zero-install web app**: plain HTML/CSS/JavaScript, no npm, no server, no build step, no cloud account.
+This build has two parts:
+
+* **Frontend** — plain HTML/CSS/JavaScript, no npm, no build step.
+* **Backend** — optional server in `server/`. It uses Node.js only. You need Node 22 or later. You do not need `npm install`.
+
+The server runs the whole app from one address. It gives real prices, forecasts, road routes, accounts, SMS queue, IVR text and dealer tenders. Without the server, the app still works from `file://` in demo mode.
 
 ---
 
-## Run it
+## Run it — commands for the whole project
 
-1. Open `index.html` in Chrome / Edge / Firefox — that's it.
-2. For GPS and the most reliable storage, serve the folder over localhost instead of `file://`:
+You need Node.js 22 or later. Check with `node --version`.
 
-   ```bash
-   python -m http.server 8080     # then open http://localhost:8080
-   ```
+**Step 1 — set up settings (first time only):**
 
-All data (profile, saved settings, imported price rows) is kept in this browser's `localStorage`. Nothing is uploaded anywhere.
+```bash
+cp .env.example .env
+# then edit .env: set DATA_GOV_IN_KEY, KP_ADMIN_MOBILE, KP_ADMIN_PASSWORD
+```
+
+On Windows use `copy .env.example .env` instead of `cp`.
+
+**Step 2 — start the server (this also serves the web page):**
+
+```bash
+node server/server.js
+```
+
+Then open **http://localhost:8080** in your browser (port is `KP_PORT` in `.env` if you changed it).
+
+**Optional — fetch real prices automatically each day:** set `KP_AUTO_FETCH=1` in `.env`, or as admin press **Fetch real prices now** in the Account tab.
+
+**Frontend only (no server, demo mode):** just open `index.html` in Chrome / Edge / Firefox.
+
+All browser data (profile, saved settings, imported price rows) stays in `localStorage`. Server data stays in `data/krishiprofit.db` (SQLite file). The `.env` file holds secrets — never share it.
+
+---
+
+## Backend (`server/`)
+
+One process serves the page and the API, so there is no CORS problem. The database is SQLite (Node built-in `node:sqlite`).
+
+```
+server/server.js   HTTP server, routes, auth, static files
+server/db.js       database tables and audit log
+server/prices.js   daily real-price pull from data.gov.in (Karnataka) + demo seed
+server/predict.js  price forecast (trend + day-of-week + arrivals)
+server/routing.js  OSRM road routes, with straight-line estimate fallback
+server/sms.js      SMS queue and IVR text (msg91 / twilio, or queue only)
+server/loadEnv.js  reads .env
+```
+
+| API route | What it does |
+|---|---|
+| `GET /api/health` | server status and price coverage |
+| `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | accounts (farmer / dealer / admin) |
+| `GET /api/prices`, `GET /api/prices/series` | latest prices and one market+crop time series |
+| `POST /api/prices/import` (admin) | save an imported price file to the server |
+| `POST /api/prices/fetch` (admin) | pull real prices from data.gov.in now |
+| `GET /api/predict?crop=&market=&days=` | automatic future-price forecast with low/high range |
+| `GET /api/predict/all?crop=` | forecasts for all markets of a crop |
+| `POST /api/route`, `POST /api/routes` | real road distance and drive time |
+| `POST /api/recommend` | ranked markets by net profit (server) |
+| `POST /api/sms/queue`, `GET /api/sms/list`, `POST /api/sms/flush` | SMS queue; sending needs provider keys in `.env` |
+| `GET /api/ivr/best?crop=&lang=` | spoken best-market text + SSML in English / Kannada / Hindi |
+| `POST /api/dealers`, `GET /api/dealers` | dealer tenders (post needs dealer/admin login) |
+| `POST /api/dealers/dispute`, `GET /api/dealers/disputes` | raise and list disputes |
+| `GET /api/admin/overview`, `/users`, `/audit` | admin console data |
+
+**Forecast honesty:** the server forecast is a statistical estimate from past prices. It is not a promise. The low/high range shows the uncertainty.
+
+**Real prices honesty:** without `DATA_GOV_IN_KEY`, prices stay `DEMO`. The app says so. With a key, the server pulls Karnataka prices from data.gov.in resource `9ef84268-d588-465a-a308-a864a43d0070`.
+
+**SMS honesty:** without provider keys, SMS goes to the queue only. The app does not claim a sent SMS.
 
 ---
 
@@ -40,8 +100,8 @@ All data (profile, saved settings, imported price rows) is kept in this browser'
 | CSV import with automatic column mapping (AGMARKNET / data.gov.in headers) | ✅ |
 | Optional live data.gov.in connector (own API key) with explicit error reporting | ✅ |
 | Lightweight price trend forecast (least squares over recent observations) | ✅ documented as a statistical baseline, not machine learning |
-| Kannada / Hindi interface for the farmer-facing labels | ✅ partial, falls back to English |
-| Accounts, roles, admin console, SMS/IVR, dealer features | ❌ not in this build |
+| Kannada / Hindi interface for the farmer-facing labels | ✅ en / kn / hi in `js/i18n.js` |
+| Accounts, roles, admin console, SMS/IVR, dealer features | ✅ in backend (`server/`); see Backend section |
 
 ---
 
@@ -119,18 +179,21 @@ Min_Price, Max_Price, Modal_Price, Arrivals, Unit
 ## Project layout
 
 ```
-index.html                     app shell, five views, all form fields
+index.html                     app shell, seven views (dashboard, sell, prices, data, account, predict, dealer)
 styles.css                     mobile-first farmer UI (large tap targets, 46px inputs)
 js/i18n.js                     English / Kannada / Hindi dictionaries + DOM translator
 js/geo.js                      haversine, road-distance factor, drive time, SVG projection
 js/crops.js                    crops, varieties + price factors, grades, vehicles, districts
 js/markets.js                  market registry, DEMO generator, observations, trend forecast
 js/profit.js                   net-profit engine, break-even, ranking
-js/store.js                    localStorage wrapper (memory fallback)
+js/store.js                    localStorage wrapper (memory fallback) + session token
 js/csv.js                      RFC-4180 parser, header alias map, date/unit normalisation
 js/live.js                     data.gov.in connector with honest CORS/timeout handling
-js/app.js                      views, forms, ranking table, SVG map, import, profile
+js/server.js                   backend client (inert on file://)
+js/app.js                      views, forms, ranking table, SVG map, import, profile, server screens
 data/sample-market-prices.csv  import template (illustrative numbers)
+server/                        backend (see Backend section above)
+.env.example                   backend settings template — copy to .env
 ```
 
 ---
@@ -138,13 +201,13 @@ data/sample-market-prices.csv  import template (illustrative numbers)
 ## Known limits / next steps
 
 * **Single-consistent price, no auction dynamics.** Modal price is treated as achievable for the graded lot. Real auctions vary by lot, moisture and buyer turnout; the UI states this.
-* **Distance is an estimate.** Straight-line distance scaled by a fixed road factor. Plugging a routing API (OSRM/Google Directions) into `js/geo.js` would make transport cost sharper.
-* **Forecast is a baseline.** Least-squares on ≤8 points. A production version should use district-level price series, seasonality and arrival volumes.
-* **No accounts or sync.** Each device holds its own data; there is no server, so no multi-user admin console, role control or audit trail.
+* **Server route is real; fallback is an estimate.** With the backend, distances come from OSRM road routes. Without it, straight-line × road factor is used and labelled as an estimate.
+* **Forecast is a baseline.** Least-squares trend on the frontend; trend + day-of-week + arrivals on the server. It is an estimate, not a promise.
+* **Device-only mode has no accounts or sync.** Opened from `file://`, each browser holds its own data. With the backend, accounts and sync work through the server.
 * **Not a payments or trading system.** It recommends a market and hands off navigation; it does not transact.
 * **Language coverage is partial** — the farmer-facing labels are translated, generated sentences are English-first.
 
-A production rollout would add: a server-side ETL pulling AGMARKNET/data.gov.in daily into a database (market, commodity, daily_price, farm, recommendation tables), a routing service, an admin console for market administrators, SMS/IVR output for low-literacy users, and a versioned model for price forecasting.
+The backend now provides: server-side ETL (data.gov.in), a routing service (OSRM), accounts/roles with an audit log, SMS queue + IVR text, dealer tenders/disputes and server forecasts. Remaining production work: self-hosted OSRM, SMS provider keys, backups, and a versioned ML model.
 
 ---
 

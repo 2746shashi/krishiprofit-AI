@@ -13,7 +13,8 @@
     result: null,
     lastPayload: null,
     selectedMarketId: null,
-    cropForPrices: null
+    cropForPrices: null,
+    serverOnline: false
   };
 
   /* ---------------- formatting ---------------- */
@@ -222,30 +223,42 @@
     global.Store.saveAssumptions(assumptions);
     global.Store.saveDraft(snapshotDraft());
 
-    var res = global.Profit.recommend(payload);
-    if (!res.ranked.length) {
-      $('results').hidden = false;
-      $('bestCard').innerHTML = '<h3>' + esc(t('js.noData')) + '</h3>';
-      $('rankTable').querySelector('tbody').innerHTML = '';
-      $('breakdownCard').innerHTML = '';
-      $('mapBox').innerHTML = '';
-      $('rankCount').textContent = '0';
-      return;
-    }
+    var finish = function () {
+      var res = global.Profit.recommend(payload);
+      if (!res.ranked.length) {
+        $('results').hidden = false;
+        $('bestCard').innerHTML = '<h3>' + esc(t('js.noData')) + '</h3>';
+        $('rankTable').querySelector('tbody').innerHTML = '';
+        $('breakdownCard').innerHTML = '';
+        $('mapBox').innerHTML = '';
+        $('rankCount').textContent = '0';
+        return;
+      }
+      state.result = res;
+      state.lastPayload = payload;
+      state.selectedMarketId = res.best.marketId;
+      state.cropForPrices = cropId;
+      renderResults(crop, payload);
+      saveLastRec(cropId, crop, payload, res);
+      loadBestForecast(payload);
+      $('formStatus').textContent = t('js.markets') + ': ' + res.ranked.length;
+      $('formStatus').className = 'chip';
+      var top = $('results');
+      top.hidden = false;
+      if (top.scrollIntoView) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
 
-    state.result = res;
-    state.lastPayload = payload;
-    state.selectedMarketId = res.best.marketId;
-    state.cropForPrices = cropId;
-
-    renderResults(crop, payload);
-    saveLastRec(cropId, crop, payload, res);
-
-    $('formStatus').textContent = t('js.markets') + ': ' + res.ranked.length;
-    $('formStatus').className = 'chip';
-    var top = $('results');
-    top.hidden = false;
-    if (top.scrollIntoView) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    /* Server path: real prices + real road routes, then the same profit engine. */
+    if (global.KPServer && global.KPServer.available) {
+      $('formStatus').textContent = t('js.syncing');
+      global.KPServer.syncPrices(cropId).then(function () {
+        var ids = global.Markets.all().map(function (m) { return m.id; });
+        return global.KPServer.routes(payload.farm, ids);
+      }).then(function (routes) {
+        if (routes && Object.keys(routes).length) payload.roadDistances = routes;
+        finish();
+      }).catch(function () { finish(); });
+    } else { finish(); }
   }
 
   function saveLastRec(cropId, crop, payload, res) {
@@ -293,18 +306,20 @@
 
   function highlightList(best, res) {
     var items = [];
-    items.push('Expected ' + money(best.expectedPrice) + '/qtl for grade ' + best.grade +
-      (best.usedForecast ? ' (trend forecast from ' + best.forecast.samples + ' price points)' : ' (latest reported modal price)') + '.');
-    items.push(best.distanceKm + ' km away, about ' + minutesLabel(best.travelMin) + ' drive; ' +
-      best.trips + ' trip(s) with ' + best.vehicleName + ' → transport ' + money(best.costs.transport) + '.');
+    items.push(t('js.netProfit') + ': ' + money(best.expectedPrice) + '/qtl, grade ' + best.grade + ' ' +
+      (best.usedForecast ? t('js.expForecast', { n: best.forecast.samples }) : t('js.expLatest')) + '.');
+    items.push(t('js.kmAway', { km: best.distanceKm, t: minutesLabel(best.travelMin) }) + '; ' +
+      t('js.tripTransport', { n: best.trips, v: best.vehicleName, c: money(best.costs.transport) }));
     if (res.ranked[1]) {
       var diff = best.net - res.ranked[1].net;
-      items.push((diff > 0 ? money(diff) + ' more net profit than ' : 'Effectively tied with ') + res.ranked[1].market.name + '.');
+      items.push(diff > 0 ? t('js.moreThan', { m: money(diff), name: res.ranked[1].market.name })
+        : t('js.tiedWith', { name: res.ranked[1].market.name }));
     }
     var nearest = res.ranked.slice().sort(function (a, b) { return a.distanceKm - b.distanceKm; })[0];
     if (nearest && nearest.marketId !== best.marketId) {
       var gain = best.net - nearest.net;
-      items.push((gain >= 0 ? '+' : '−') + money(Math.abs(gain)) + ' compared with your nearest mandi (' + nearest.market.name + ', ' + nearest.distanceKm + ' km).');
+      items.push((gain >= 0 ? '+' : '-') + money(Math.abs(gain)) + ' ' +
+        t('js.vsNearest', { name: nearest.market.name, km: nearest.distanceKm }));
     }
     return items;
   }
@@ -314,7 +329,7 @@
     var navUrl = navigationUrl(b.market);
     var quality = b.dataQuality === 'high' ? 'b-high' : b.dataQuality === 'medium' ? 'b-med' : 'b-low';
     var qualityLabel = b.dataQuality === 'high' ? t('d.high') : b.dataQuality === 'medium' ? t('d.med') : t('d.low');
-    var freshness = b.staleDays === 0 ? 'observed today' : b.staleDays + ' ' + t('js.days') + ' old';
+    var freshness = b.staleDays === 0 ? t('js.observedToday') : t('js.daysOld', { n: b.staleDays });
 
     $('bestCard').innerHTML =
       '<div class="best-head">' +
@@ -343,6 +358,7 @@
         'modal ' + money(b.modalPrice) + '/qtl · ' + esc(freshness) + ' · ' + esc(b.forecast.last.sourceLabel || b.forecast.last.source) +
         '</p>' +
       (b.staleDays > 3 ? '<p class="fineprint">⚠ ' + esc(t('js.stale', { n: b.staleDays })) + '</p>' : '') +
+      '<p class="fineprint" id="predLine"></p>' +
       '<ul class="steps" style="margin-top:12px">' +
         highlightList(b, res).map(function (x) { return '<li><span style="font-size:.86rem;color:#33473c">' + esc(x) + '</span></li>'; }).join('') +
       '</ul>' +
@@ -394,9 +410,10 @@
       '<table class="breakdown">' +
         '<tr><td>' + esc(t('js.grossValue')) + '<div class="muted" style="font-size:.78rem">' + fmt(r.qtyQtl) + ' qtl × ' + money(r.expectedPrice) + '/qtl' +
           (r.grade !== 'A' ? ' (grade ' + esc(r.grade) + ' adjustment)' : '') + '</div></td><td>' + money(r.gross) + '</td></tr>' +
-        '<tr><td>' + esc(t('js.transport')) + '<div class="muted" style="font-size:.78rem">' + r.distanceKm + ' km × ' + a.roadFactor + ' road factor · ' +
-          r.trips + ' trip(s) · ' + esc(r.vehicleName) + (a.returnTrip ? ' · return included' : '') +
-          (r.costs.transportOverridden ? ' · your quoted cost' : '') + '</div></td><td>−' + money(r.costs.transport) + '</td></tr>' +
+        '<tr><td>' + esc(t('js.transport')) + '<div class="muted" style="font-size:.78rem">' + r.distanceKm + ' km' +
+          (r.roadSource ? ' · ' + esc(t('js.roadRoute')) + ' (' + esc(r.roadSource) + ')' : ' × ' + a.roadFactor + ' ' + esc(t('js.roadFactorNote'))) + ' · ' +
+          r.trips + ' trip(s) · ' + esc(r.vehicleName) + (a.returnTrip ? ' · ' + esc(t('js.returnIncluded')) : '') +
+          (r.costs.transportOverridden ? ' · ' + esc(t('js.quotedCost')) : '') + '</div></td><td>−' + money(r.costs.transport) + '</td></tr>' +
         '<tr><td>' + esc(t('js.loading')) + '<div class="muted" style="font-size:.78rem">' + money(a.loadingPerQtl + a.unloadingPerQtl) + '/qtl</div></td><td>−' + money(r.costs.loading) + '</td></tr>' +
         '<tr><td>' + esc(t('js.commission')) + '<div class="muted" style="font-size:.78rem">' + a.commissionPct + '% + ' + a.cessPct + '% of sale value</div></td><td>−' + money(r.costs.commission + r.costs.cess) + '</td></tr>' +
         '<tr><td>' + esc(t('js.wastage')) + '<div class="muted" style="font-size:.78rem">' + a.wastagePct + '% of sale value</div></td><td>−' + money(r.costs.wastage) + '</td></tr>' +
@@ -405,7 +422,7 @@
         '<tr class="sub"><td>' + esc(t('js.perQuintal')) + '</td><td>' + money(r.netPerQtl) + '</td></tr>' +
         '<tr class="sub"><td>' + esc(t('js.breakEven')) + '</td><td>' + money(r.breakEvenPrice) + '/qtl</td></tr>' +
       '</table>' +
-      (diff > 0 ? '<p class="fineprint">This market earns ' + money(diff) + ' less than ' + esc(res.best.market.name) + '.</p>' : '') +
+      (diff > 0 ? '<p class="fineprint">' + esc(t('js.lessThanBest', { m: money(diff), name: res.best.market.name })) + '</p>' : '') +
       '<p class="fineprint">' + esc(t('js.assumptions')) + ': ' + a.speedKmh + ' km/h average, ' + a.roadFactor + ' road factor, ' +
         'observation ' + esc(r.forecast.last.observedOn) + ' (' + esc(r.forecast.last.source) + ').</p>';
 
@@ -789,6 +806,9 @@
     if (view === 'prices') renderPrices();
     if (view === 'data') { renderSources(); renderCoverageOnly(); }
     if (view === 'dashboard') renderDashboard();
+    if (view === 'account') refreshAccount();
+    if (view === 'predict') fillPredictSelects();
+    if (view === 'dealer') { fillDealerSelects(); loadDealers(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -809,6 +829,180 @@
         toast(t('js.gpsFail'));
       }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
     });
+  }
+
+  /* ---------------- server screens ---------------- */
+  function srvOk() { return global.KPServer && global.KPServer.available; }
+
+  function loadBestForecast(payload) {
+    var slot = $('predLine');
+    if (!slot || !srvOk() || !state.result || !state.result.best) return;
+    var days = Math.max(1, Math.min(14, payload.horizonDays || 1));
+    global.KPServer.predict(payload.cropId, state.result.best.marketId, days).then(function (j) {
+      if (!j || !j.ok || !j.prediction || !j.prediction.horizon || !j.prediction.horizon.length) return;
+      var h = j.prediction.horizon[Math.min(days, j.prediction.horizon.length) - 1];
+      slot.textContent = t('js.predLine', { p: fmt(h.price), lo: fmt(h.low), hi: fmt(h.high), c: j.prediction.confidence });
+    }).catch(function () { });
+  }
+
+  function fillMarketSelect(sel, keep) {
+    if (!sel) return;
+    var prev = keep || sel.value;
+    sel.innerHTML = global.Markets.all().map(function (m) {
+      return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>';
+    }).join('');
+    if (prev) sel.value = prev;
+  }
+  function fillCropInto(sel) {
+    if (!sel) return;
+    var prev = sel.value;
+    sel.innerHTML = global.Catalog.CROPS.map(function (c) {
+      return '<option value="' + esc(c.id) + '">' + esc(cropLabel(c)) + '</option>';
+    }).join('');
+    if (prev) sel.value = prev;
+  }
+  function fillPredictSelects() { fillCropInto($('predCrop')); fillMarketSelect($('predMarket')); }
+  function fillDealerSelects() { fillCropInto($('dealCrop')); fillMarketSelect($('dealMarket')); }
+
+  function refreshAccount() {
+    var chip = $('srvChip');
+    if (chip) chip.textContent = state.serverOnline ? t('srv.connected') : t('srv.offline');
+    var u = global.Store.getUser ? global.Store.getUser() : null;
+    var box = $('acctStatus');
+    if (box) {
+      box.innerHTML = u ? '<span class="ok">' + esc(t('acct.statusIn')) + ': ' + esc(u.name || u.mobile) + ' (' + esc(u.role || '') + ')</span>'
+        : '<span class="muted">' + esc(t('acct.statusOut')) + '</span>';
+    }
+    var adminBox = $('adminBox');
+    if (adminBox) adminBox.hidden = !(u && u.role === 'admin');
+    if (u && u.role === 'admin') loadAdmin();
+  }
+
+  function loadAdmin() {
+    if (!srvOk()) return;
+    global.KPServer.adminOverview().then(function (j) {
+      var el = $('adminOverview');
+      if (el) el.textContent = j && j.ok ? JSON.stringify(j, null, 1) : ((j && j.error) || '—');
+    }).catch(function () { });
+  }
+
+  function runAccountLogin() {
+    if (!srvOk()) { toast(t('srv.offline')); return; }
+    var m = ($('acctMobile').value || '').replace(/\D/g, '');
+    var p = $('acctPassword').value || '';
+    global.KPServer.login(m, p).then(function (j) {
+      if (j && j.ok) { toast(t('acct.statusIn') + ': ' + (j.user.name || j.user.mobile)); refreshAccount(); }
+      else toast((j && j.error) || 'Login failed');
+    }).catch(function () { toast(t('srv.offline')); });
+  }
+  function runAccountRegister() {
+    if (!srvOk()) { toast(t('srv.offline')); return; }
+    var prof = global.Store.getProfile() || {};
+    var b = {
+      name: $('acctName').value.trim(), mobile: ($('acctMobile').value || '').replace(/\D/g, ''),
+      password: $('acctPassword').value || '', role: $('acctRole').value || 'farmer',
+      district: prof.district || '', village: prof.village || '', taluk: prof.taluk || '',
+      state: prof.state || 'Karnataka', lang: global.I18N.getLang(),
+      lat: prof.lat || null, lng: prof.lng || null, acres: prof.acres || null
+    };
+    global.KPServer.register(b).then(function (j) {
+      var msg = $('acctMsg');
+      if (j && j.ok) { if (msg) msg.textContent = t('acct.statusIn') + ': ' + (j.user.mobile || ''); toast(t('js.saved')); }
+      else if (msg) msg.textContent = (j && j.error) || 'Register failed';
+    }).catch(function () { var msg = $('acctMsg'); if (msg) msg.textContent = t('srv.offline'); });
+  }
+
+  function runPredict() {
+    var out = $('predOut');
+    if (!srvOk()) { if (out) out.innerHTML = '<p class="muted">' + esc(t('pred.noServer')) + '</p>'; return; }
+    var crop = $('predCrop').value, market = $('predMarket').value;
+    var days = Math.max(1, Math.min(30, Number($('predDays').value) || 7));
+    global.KPServer.predict(crop, market, days).then(function (j) {
+      if (!out) return;
+      if (!j || !j.ok || !j.prediction) { out.innerHTML = '<p class="muted">' + esc((j && j.error) || t('js.noData')) + '</p>'; return; }
+      var p = j.prediction;
+      var rows = p.horizon.map(function (h) {
+        return '<tr><td>' + esc(h.date || ('+' + h.daysAhead + 'd')) + '</td><td class="num">' + fmt(h.price) + '</td><td class="num">' + fmt(h.low) + ' – ' + fmt(h.high) + '</td></tr>';
+      }).join('');
+      out.innerHTML = '<p class="fineprint">' + esc(t('pred.conf')) + ': <b>' + esc(p.confidence) + '</b> · ' +
+        esc(t('pred.method')) + ': ' + esc(p.method || '') + ' · ' + esc(t('js.lastUpdate')) + ': ' + esc(p.lastDate || '') +
+        ' (' + fmt(p.lastPrice) + ')</p>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>' + esc(t('pred.date')) + '</th>' +
+        '<th class="num">' + esc(t('pred.price')) + '</th><th class="num">' + esc(t('pred.range')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }).catch(function () { if (out) out.innerHTML = '<p class="muted">' + esc(t('srv.offline')) + '</p>'; });
+  }
+
+  function loadDealers() {
+    var tbodyEl = $('dealerTable') ? $('dealerTable').querySelector('tbody') : null;
+    if (!srvOk() || !tbodyEl) return;
+    global.KPServer.dealers().then(function (j) {
+      if (!j || !j.ok) { tbodyEl.innerHTML = '<tr><td colspan="5" class="muted">' + esc((j && j.error) || t('srv.offline')) + '</td></tr>'; return; }
+      var rows = j.rows || [];
+      var empty = $('dealerList');
+      if (empty) empty.innerHTML = rows.length ? '' : '<p class="muted">' + esc(t('deal.none')) + '</p>';
+      tbodyEl.innerHTML = rows.map(function (r) {
+        return '<tr><td>' + esc(r.crop_id || '') + '</td><td>' + esc(r.market_id || '') + '</td>' +
+          '<td class="num">' + fmt(r.tender_price) + '</td><td class="num">' + fmt(r.qty_qtl) + '</td><td>' + esc(r.note || '') + '</td></tr>';
+      }).join('');
+    }).catch(function () { });
+  }
+
+  function runDealerCreate() {
+    if (!srvOk()) { toast(t('srv.offline')); return; }
+    var b = { cropId: $('dealCrop').value, marketId: $('dealMarket').value, tenderPrice: Number($('dealPrice').value) || null, qtyQtl: Number($('dealQty').value) || null, note: $('dealNote').value || '' };
+    global.KPServer.createDealer(b).then(function (j) {
+      var msg = $('dealMsg');
+      if (j && j.ok) { if (msg) msg.textContent = 'OK # ' + j.id; loadDealers(); }
+      else if (msg) msg.textContent = (j && j.error) || 'Failed';
+    }).catch(function () { var m2 = $('dealMsg'); if (m2) m2.textContent = t('srv.offline'); });
+  }
+  function runDispute() {
+    if (!srvOk()) { toast(t('srv.offline')); return; }
+    var b = { mobile: ($('dispMobile').value || ''), amount: Number($('dispAmount').value) || null, details: $('dispDetails').value || '', cropId: ($('dealCrop') || {}).value || '', marketId: ($('dealMarket') || {}).value || '' };
+    global.KPServer.dispute(b).then(function (j) {
+      var msg = $('disputeMsg');
+      if (msg) msg.textContent = (j && j.ok) ? ('OK # ' + j.disputeId) : ((j && j.error) || 'Failed');
+    }).catch(function () { var m2 = $('disputeMsg'); if (m2) m2.textContent = t('srv.offline'); });
+  }
+  function runAdminFetch() {
+    if (!srvOk()) return;
+    global.KPServer.fetchPricesLive().then(function (j) {
+      var msg = $('adminMsg');
+      if (msg) msg.textContent = j && j.ok ? ('Fetched ' + j.fetched + ', saved ' + j.inserted) : ((j && j.error) || 'Fetch failed');
+      loadAdmin();
+      if (j && j.ok) global.KPServer.syncPrices($('cropSelect').value).then(function () { renderPrices(); renderDashboard(); });
+    }).catch(function () { });
+  }
+  function runAdminFlush() {
+    if (!srvOk()) return;
+    global.KPServer.flushSms().then(function (j) { var m = $('adminMsg'); if (m) m.textContent = j && j.ok ? ('Processed ' + (j.sent || []).length) : ((j && j.error) || ''); loadAdmin(); }).catch(function () { });
+  }
+  function runQueueSms() {
+    if (!srvOk()) return;
+    global.KPServer.queueSms({ mobile: $('smsMobile').value, body: $('smsBody').value, lang: global.I18N.getLang() }).then(function (j) { var m = $('adminMsg'); if (m) m.textContent = j && j.ok ? ('Queued #' + j.id) : ((j && j.error) || 'Failed'); loadAdmin(); }).catch(function () { });
+  }
+
+  function bootServer() {
+    if (!srvOk()) { state.serverOnline = false; refreshAccount(); return; }
+    global.KPServer.health().then(function (j) {
+      state.serverOnline = !!(j && j.ok);
+      if (state.serverOnline && j.coverage && j.coverage.sources && (j.coverage.sources.LIVE || j.coverage.sources.IMPORT)) {
+        var banner = $('demoBanner');
+        if (banner) { banner.className = 'demo-banner live-banner'; banner.innerHTML = '<span class="dot"></span><span>' + esc(t('banner.live')) + '</span>'; }
+      }
+      refreshAccount();
+      global.KPServer.syncPrices($('cropSelect').value || 'tomato').then(function () { renderPrices(); renderDashboard(); });
+      loadDealers();
+    }).catch(function () { state.serverOnline = false; refreshAccount(); });
+  }
+
+  function bindServerUI() {
+    var map = [['acctLoginBtn', runAccountLogin], ['acctRegisterBtn', runAccountRegister],
+      ['predBtn', runPredict], ['btnDealCreate', runDealerCreate], ['btnDispute', runDispute],
+      ['btnFetchPrices', runAdminFetch], ['btnFlushSms', runAdminFlush], ['btnQueueSms', runQueueSms]];
+    map.forEach(function (pair) { var el = $(pair[0]); if (el) el.addEventListener('click', pair[1]); });
+    var out = $('acctLogoutBtn');
+    if (out) out.addEventListener('click', function () { global.KPServer.logout(); refreshAccount(); toast(t('acct.statusOut')); });
   }
 
   /* ---------------- boot ---------------- */
@@ -921,9 +1115,13 @@
     });
 
     initGps();
+    fillPredictSelects();
+    fillDealerSelects();
+    bindServerUI();
     renderDashboard();
     renderPrices();
     renderSources();
+    bootServer();
 
     /* silent self-check in the console for anyone inspecting the build */
     try {

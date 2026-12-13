@@ -353,6 +353,9 @@ input:invalid:not(:placeholder-shown) { border-color: #e6b3ae; }
   h2 { font-size: 1.15rem; }
 }
 
+.live-banner { color: var(--green-700); background: var(--green-100); border-bottom-color: #bfe3cf; }
+.live-banner .dot { background: var(--green-600); animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
